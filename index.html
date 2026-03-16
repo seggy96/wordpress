@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WordPress - Prezentace a Workshop</title>
+    <style>
+        :root {
+            --wp-blue: #21759b;
+            --wp-light-blue: #72aee6;
+            --wp-dark: #1d2327;
+            --wp-grey: #f0f0f1;
+            --text-light: #f9f9f9;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+            background-color: var(--wp-dark);
+            color: var(--text-light);
+            overflow: hidden;
+            user-select: none; /* Zabránění nechtěnému označování textu při swipování */
+        }
+
+        /* Pozadí s jemným vzorem/gradientem */
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(circle at 80% 20%, rgba(33, 117, 155, 0.15) 0%, transparent 40%),
+                        radial-gradient(circle at 20% 80%, rgba(114, 174, 230, 0.1) 0%, transparent 40%);
+            z-index: 0;
+        }
+
+        .slider-container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            z-index: 1;
+        }
+
+        .slide {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.25, 0.8, 0.25, 1);
+            transform: translateY(20px) scale(0.98);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 2rem 5%;
+            box-sizing: border-box;
+        }
+
+        .slide.active {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0) scale(1);
+            z-index: 10;
+        }
+
+        .content-wrapper {
+            max-width: 900px;
+            width: 100%;
+            background: rgba(29, 35, 39, 0.7);
+            backdrop-filter: blur(10px);
+            padding: 3rem;
+            border-radius: 16px;
+            border: 1px solid rgba(255,255,255,0.1);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+
+        h1 {
+            font-size: clamp(2.5rem, 5vw, 4rem);
+            color: #fff;
+            margin-top: 0;
+            margin-bottom: 1rem;
+            letter-spacing: -1px;
+        }
+
+        h1 span {
+            color: var(--wp-light-blue);
+        }
+
+        h2 {
+            font-size: clamp(2rem, 4vw, 2.5rem);
+            color: var(--wp-dark);
+            background-color: var(--wp-light-blue);
+            display: inline-block;
+            margin-top: 0;
+            margin-bottom: 2rem;
+            padding: 0.5rem 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(114, 174, 230, 0.2);
+        }
+
+        p {
+            font-size: clamp(1.1rem, 2vw, 1.4rem);
+            line-height: 1.6;
+            margin-bottom: 1.5rem;
+            color: #ddd;
+        }
+
+        ul, ol {
+            text-align: left;
+            font-size: clamp(1.1rem, 2vw, 1.3rem);
+            line-height: 1.8;
+            color: #ddd;
+            margin: 0 auto;
+            padding-left: 2rem;
+        }
+
+        li {
+            margin-bottom: 12px;
+        }
+
+        li::marker {
+            color: var(--wp-light-blue);
+        }
+
+        .highlight {
+            color: var(--wp-light-blue);
+            font-weight: 600;
+        }
+
+        .task-box {
+            background-color: rgba(33, 117, 155, 0.1);
+            border-left: 4px solid var(--wp-blue);
+            padding: 2rem;
+            border-radius: 0 12px 12px 0;
+            text-align: left;
+            margin-top: 1rem;
+        }
+
+        .task-box h3 {
+            color: var(--wp-light-blue);
+            margin-top: 0;
+            font-size: 1.8rem;
+            margin-bottom: 1rem;
+        }
+
+        .task-box p, .task-box ul, .task-box ol {
+            font-size: 1.2rem;
+        }
+
+        /* Nové styly pro mřížku témat */
+        .topics-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 1.5rem;
+            text-align: left;
+        }
+
+        .topic-item {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 3px solid var(--wp-light-blue);
+            transition: transform 0.2s;
+        }
+
+        .topic-item:hover {
+            transform: translateX(5px);
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .topic-item h4 {
+            margin: 0 0 5px 0;
+            color: var(--wp-light-blue);
+            font-size: 1.2rem;
+        }
+
+        .topic-item p {
+            margin: 0;
+            font-size: 1rem;
+            color: #ccc;
+        }
+
+        /* UI Elements */
+        .controls {
+            position: absolute;
+            bottom: 2rem;
+            left: 0;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 3rem;
+            box-sizing: border-box;
+            z-index: 20;
+        }
+
+        .nav-btn {
+            background: rgba(255,255,255,0.1);
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .nav-btn:hover {
+            background: var(--wp-blue);
+            transform: scale(1.1);
+        }
+
+        .nav-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+            transform: none;
+            background: rgba(255,255,255,0.05);
+        }
+
+        .slide-counter {
+            font-size: 1.1rem;
+            color: #888;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .progress-bar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 4px;
+            background-color: var(--wp-blue);
+            width: 0%;
+            transition: width 0.3s ease;
+            z-index: 30;
+        }
+
+        .hint {
+            position: absolute;
+            bottom: 10px;
+            width: 100%;
+            text-align: center;
+            font-size: 0.9rem;
+            color: #666;
+            z-index: 20;
+        }
+
+        /* Responzivita pro menší obrazovky */
+        @media (max-width: 768px) {
+            .content-wrapper { padding: 2rem; }
+            .controls { padding: 0 1.5rem; bottom: 1.5rem; }
+            .task-box { padding: 1.5rem; }
+            ul, ol { padding-left: 1.5rem; }
+            .topics-grid { grid-template-columns: 1fr; gap: 10px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="progress-bar" id="progress"></div>
+
+    <div class="slider-container" id="slider">
+        <!-- Slide 1 -->
+        <div class="slide active">
+            <div class="content-wrapper" style="background: transparent; border: none; box-shadow: none;">
+                <h1>Tvorba webu ve <span>WordPressu</span></h1>
+                <p style="font-size: clamp(1.3rem, 3vw, 1.8rem); color: #aaa;">Od teorie k praxi: Založení webu a práce v redakci</p>
+            </div>
+        </div>
+
+        <!-- Slide 2 -->
+        <div class="slide">
+            <div class="content-wrapper">
+                <h2>Proč právě WordPress?</h2>
+                <ul>
+                    <li><span class="highlight">Je zdarma (Open-Source):</span> Systém samotný nic nestojí, platí se jen doména a hosting.</li>
+                    <li><span class="highlight">Obrovská flexibilita:</span> Díky tisícům šablon (vzhled) a pluginů (funkce) z něj vytvoříte cokoliv – od blogu po e-shop.</li>
+                    <li><span class="highlight">Snadné použití:</span> Nepotřebujete umět programovat. Intuitivní prostředí zvládne každý.</li>
+                    <li><span class="highlight">Skvělá komunita:</span> Na internetu najdete návod úplně na všechno.</li>
+                    <li><span class="highlight">SEO friendly:</span> Vyhledávače (jako Google) mají WordPress rády.</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Slide 3 -->
+        <div class="slide">
+            <div class="content-wrapper">
+                <h2>Kdo používá WordPress?</h2>
+                <p>WordPress pohání přes <strong>43 % všech webových stránek</strong> na internetu. Používají ho i ti největší hráči:</p>
+                <ul>
+                    <li>🏛️ <strong>Bílý dům</strong> (Whitehouse.gov)</li>
+                    <li>📰 <strong>Magazín Vogue</strong> či <strong>Time Magazine</strong></li>
+                    <li>🎶 <strong>Sony Music</strong></li>
+                    <li>🎬 <strong>The Walt Disney Company</strong></li>
+                    <li>🚗 <strong>Bata</strong>, <strong>Renault</strong> a nespočet dalších...</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Slide 4 -->
+        <div class="slide">
+            <div class="content-wrapper">
+                <h2>Uživatelské role ve WP</h2>
+                <p>Aby mohl na webu pracovat tým lidí a nikdo nic nerozbil, existují práva:</p>
+                <ul>
+                    <li><span class="highlight">Administrátor:</span> Má absolutní moc. Může měnit vzhled, instalovat pluginy, přidávat uživatele i mazat cokoliv.</li>
+                    <li><span class="highlight">Šéfredaktor (Editor):</span> Může publikovat a spravovat své i cizí příspěvky. Řídí obsah webu.</li>
+                    <li><span class="highlight">Redaktor (Author):</span> Může psát, upravovat a publikovat <strong>pouze své vlastní</strong> příspěvky.</li>
+                    <li><span class="highlight">Spolupracovník (Contributor):</span> Může psát, ale <strong>nemůže publikovat</strong> (čeká na schválení).</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Slide 5 -->
+        <div class="slide">
+            <div class="content-wrapper">
+                <h2>Praktický úkol 1: Váš první web</h2>
+                <div class="task-box">
+                    <h3>Založení stránek</h3>
+                    <p>Každý z vás si nyní vytvoří svou vlastní cvičnou webovou stránku na WordPressu.</p>
+                    <ol>
+                        <li>Přejděte na stránku wordpress.com.</li>
+                        <li>Založte si web a projděte úvodním nastavením.</li>
+                        <li>Vyberte si základní šablonu vzhledu.</li>
+                        <li>Zorientujte se v prostředí a vašem Dashboardu.</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 6 (NOVÝ) -->
+        <div class="slide">
+            <div class="content-wrapper">
+                <h2>O čem budete psát?</h2>
+                <p style="margin-bottom: 0;">Vyberte si jedno z témat pro váš cvičný web, ať mají vaše články smysl:</p>
+                <div class="topics-grid">
+                    <div class="topic-item"><h4>1. Osobní blog</h4><p>Cestování, deník, lifestyle</p></div>
+                    <div class="topic-item"><h4>2. Recenzní web</h4><p>Filmy, knihy, videohry, elektronika</p></div>
+                    <div class="topic-item"><h4>3. Food blog</h4><p>Recepty, tipy na vaření, restaurace</p></div>
+                    <div class="topic-item"><h4>4. Zájmový magazín</h4><p>Fotografie, auta, zahrádka, sport</p></div>
+                    <div class="topic-item"><h4>5. Portfolio</h4><p>Ukázka vlastní práce, fotky, design</p></div>
+                    <div class="topic-item"><h4>6. Zpravodajství</h4><p>Školní noviny, lokální dění, novinky</p></div>
+                    <div class="topic-item"><h4>7. Firemní vizitka</h4><p>Fiktivní firma, služby, kavárna</p></div>
+                    <div class="topic-item"><h4>8. Vzdělávání</h4><p>Návody, tipy a triky do školy</p></div>
+                    <div class="topic-item"><h4>9. Herní klan / Tým</h4><p>Zápasy, členové, e-sport novinky</p></div>
+                    <div class="topic-item"><h4>10. Eko & Zdraví</h4><p>Udržitelnost, fitness, zdravá strava</p></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 7 -->
+        <div class="slide">
+            <div class="content-wrapper">
+                <h2>Praktický úkol 2: Spolupráce</h2>
+                <div class="task-box">
+                    <h3>Práce ve dvojicích</h3>
+                    <ol>
+                        <li>Domluvte se do dvojic.</li>
+                        <li>Na svém novém webu jděte do sekce <strong>Uživatelé -> Přidat nového</strong>.</li>
+                        <li>Pozvěte svého kolegu na svůj web pomocí jeho e-mailu.</li>
+                        <li><strong>Klíčový krok:</strong> Přidělte mu roli <strong>Redaktor (Author)</strong>.</li>
+                        <li>Vy na svém webu přirozeně zůstáváte jako <strong>Administrátor</strong>.</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 7 -->
+        <div class="slide">
+            <div class="content-wrapper">
+                <h2>Praktický úkol 3: Testování práv</h2>
+                <div class="task-box">
+                    <h3>Tvorba a mazání obsahu</h3>
+                    <p>Přihlaste se do webu svého kolegy (kde jste Redaktor) a vyzkoušejte si:</p>
+                    <ul>
+                        <li>Vytvořte a publikujte nový příspěvek s libovolným textem.</li>
+                        <li>Zkuste smazat článek, který předtím napsal majitel webu (váš Admin). <em>Zkuste najít tlačítko Koš. Půjde to?</em></li>
+                        <li>Vraťte se na <strong>svůj vlastní web</strong> (kde jste Admin) a zkuste smazat článek, který vám tam napsal kolega. <em>Tady už uvidíte jasný rozdíl v právech.</em></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Slide 9 -->
+        <div class="slide">
+            <div class="content-wrapper" style="background: transparent; border: none; box-shadow: none; text-align: center;">
+                <h1 style="font-size: clamp(3rem, 6vw, 5rem);">Hurá do práce 🚀</h1>
+            </div>
+        </div>
+    </div>
+
+    <!-- UI Ovládací prvky -->
+    <div class="controls">
+        <button class="nav-btn" id="prevBtn" title="Předchozí snímek" disabled>❮</button>
+        <div class="slide-counter"><span id="currentNum">1</span> / <span id="totalNum">9</span></div>
+        <button class="nav-btn" id="nextBtn" title="Další snímek">❯</button>
+    </div>
+    
+    <div class="hint">Použijte šipky na klávesnici, tlačítka nebo swipe (dotyk) pro posun</div>
+
+    <script>
+        const slides = document.querySelectorAll('.slide');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const currentNum = document.getElementById('currentNum');
+        const totalNum = document.getElementById('totalNum');
+        const progressBar = document.getElementById('progress');
+        
+        let currentSlide = 0;
+        const totalSlides = slides.length;
+        
+        totalNum.textContent = totalSlides;
+
+        function updateUI() {
+            // Skrytí všech slidů a zobrazení aktuálního
+            slides.forEach((slide, index) => {
+                if (index === currentSlide) {
+                    slide.classList.add('active');
+                } else {
+                    slide.classList.remove('active');
+                }
+            });
+
+            // Aktualizace tlačítek
+            prevBtn.disabled = currentSlide === 0;
+            nextBtn.disabled = currentSlide === totalSlides - 1;
+
+            // Aktualizace počítadla
+            currentNum.textContent = currentSlide + 1;
+
+            // Aktualizace progress baru
+            const progressPercent = ((currentSlide) / (totalSlides - 1)) * 100;
+            progressBar.style.width = `${progressPercent}%`;
+        }
+
+        function nextSlide() {
+            if (currentSlide < totalSlides - 1) {
+                currentSlide++;
+                updateUI();
+            }
+        }
+
+        function prevSlide() {
+            if (currentSlide > 0) {
+                currentSlide--;
+                updateUI();
+            }
+        }
+
+        // Event listenery pro tlačítka
+        nextBtn.addEventListener('click', nextSlide);
+        prevBtn.addEventListener('click', prevSlide);
+
+        // Event listener pro klávesnici
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === 'Space') {
+                nextSlide();
+            } else if (e.key === 'ArrowLeft') {
+                prevSlide();
+            }
+        });
+
+        // Event listenery pro dotyk (swipe na mobilech/tabletech)
+        let touchStartX = 0;
+        let touchEndX = 0;
+
+        document.addEventListener('touchstart', e => {
+            touchStartX = e.changedTouches[0].screenX;
+        }, false);
+
+        document.addEventListener('touchend', e => {
+            touchEndX = e.changedTouches[0].screenX;
+            handleSwipe();
+        }, false);
+
+        function handleSwipe() {
+            const swipeThreshold = 50; // Minimální délka tahu v pixelech
+            if (touchStartX - touchEndX > swipeThreshold) {
+                // Swipe doleva -> další snímek
+                nextSlide();
+            } else if (touchEndX - touchStartX > swipeThreshold) {
+                // Swipe doprava -> předchozí snímek
+                prevSlide();
+            }
+        }
+
+        // Inicializace prvního snímku
+        updateUI();
+    </script>
+</body>
+</html>
